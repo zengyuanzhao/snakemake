@@ -154,6 +154,25 @@ def test_profile_parse():
     )
 
 
+@pytest.mark.parametrize(
+    "name,key", [("runtime", "runtime"), ("mem", "mem_mb"), ("disk", "disk_mb")]
+)
+def test_set_resources_dict_expression(name, key):
+    expr = "[{8: 1}.get(threads, 30), 10080][attempt - 1]"
+    parsed = parse_set_resources([f"a:{name}={expr}"])
+    resource = parsed["a"][key]
+    for threads, attempt, expected in [(1, 1, 30), (8, 1, 1), (8, 2, 10080)]:
+        value = resource.evaluate(
+            wildcards=None,
+            input=[],
+            attempt=attempt,
+            threads=threads,
+            rulename="a",
+            async_run=None,
+        ).value
+        assert value == expected
+
+
 class _CountingIOFile(_IOFile):
     """_IOFile that counts the existence checks made while measuring its size."""
 
